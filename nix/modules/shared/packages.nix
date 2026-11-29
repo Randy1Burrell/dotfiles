@@ -46,7 +46,8 @@ in
   bat
   btop
   coreutils
-  emacs
+  # Emacs is managed by Home Manager on macOS (with gptel).
+  # Linux retains the standalone Emacs package below.
   fastfetch
   findutils
   gnutar
@@ -120,4 +121,5 @@ in
   # Python packages
   python3
   python3Packages.virtualenv
-]) ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.mas ]
+]) ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.emacs ]
+   ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.mas ]

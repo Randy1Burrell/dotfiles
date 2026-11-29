@@ -2,6 +2,9 @@
   description = "Randy's system flake";
 
   inputs = {
+    # Unstable packages
+    nixpkgs-opencode.url =
+      "github:NixOS/nixpkgs/nixpkgs-unstable";
     nixpkgs = {
       # A current, tested release provides the same stock Emacs on macOS and
       # Linux without depending on the bleeding-edge Emacs overlay.
@@ -47,7 +50,7 @@
     };
   };
 
-  outputs = { self, darwin, nix-homebrew, brew, homebrew-core, homebrew-cask, home-manager, nixpkgs, disko, agenix, secrets } @inputs:
+  outputs = { self, darwin, nix-homebrew, nixpkgs-opencode, brew, homebrew-core, homebrew-cask, home-manager, nixpkgs, disko, agenix, secrets } @inputs:
     let
       user = "randyburrell";
       # setup supplies host identities during impure macOS and Linux
@@ -161,7 +164,8 @@
             (snap.channel or "latest/stable")
             (if (snap.classic or false) then "classic" else "strict")
           ];
-        in pkgs.writeText "ubuntu-snap-packages"
+        in
+        pkgs.writeText "ubuntu-snap-packages"
           "${nixpkgs.lib.concatMapStringsSep "\n" renderSnap (ubuntuSnapsFor system)}\n";
       forAllSystems = f: nixpkgs.lib.genAttrs (linuxSystems ++ darwinSystems) f;
       devShell = system:
@@ -278,10 +282,12 @@
       # one matching the group that already exists on the machine.
       darwinConfigurations =
         nixpkgs.lib.genAttrs darwinSystems (system: mkDarwinSystem system 30000)
-        // builtins.listToAttrs (map (system: {
-          name = "${system}-gid350";
-          value = mkDarwinSystem system 350;
-        }) darwinSystems);
+        // builtins.listToAttrs (map
+          (system: {
+            name = "${system}-gid350";
+            value = mkDarwinSystem system 350;
+          })
+          darwinSystems);
 
       nixosConfigurations = nixpkgs.lib.genAttrs linuxSystems (system: nixpkgs.lib.nixosSystem {
         inherit system;

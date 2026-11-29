@@ -3,3 +3,4 @@
 *.DS_Store
 /nix/result
 /.rollback/
+/.agent-shell/

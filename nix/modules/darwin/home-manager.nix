@@ -1,4 +1,4 @@
-{ config, pkgs, lib, home-manager, homeDirectory, githubUser, user, ... }:
+{ config, pkgs, lib, homeDirectory, githubUser, nixpkgs-opencode, user, ... }:
 
 let
   # Apple is migrating several Mac-only listings to new universal App Store
@@ -12,7 +12,76 @@ let
     #!/bin/sh
     emacsclient -c -n &
   '';
+
   additionalFiles = import ./files.nix { inherit user config pkgs; };
+
+  # The switch wrapper detects Apple hardware and passes the role to
+  # Home Manager. A direct rebuild without that variable still imports
+  # ai.nix and enables Ollama with role = "none".
+  requestedRole = builtins.getEnv "DOTFILES_AI_ROLE";
+  aiRole =
+    if builtins.elem requestedRole [ "studio" "laptop" ]
+    then requestedRole else "none";
+
+  switchCommand = pkgs.writeShellScriptBin "switch" ''
+    set -euo pipefail
+
+    model="$(/usr/sbin/sysctl -n hw.model)"
+    case "$model" in
+      Mac13,1|Mac13,2) role=studio ;;
+      MacBookPro18,[1-4]) role=laptop ;;
+      *)
+        echo "Unsupported Mac model: $model" >&2
+        exit 1
+        ;;
+    esac
+
+    gid="$(/usr/bin/dscl . -read /Groups/nixbld PrimaryGroupID | ${pkgs.gawk}/bin/awk '{print $2}')"
+    case "$gid" in
+      30000) profile="aarch64-darwin" ;;
+      350) profile="aarch64-darwin-gid350" ;;
+      *)
+        echo "Unexpected nixbld GID: $gid (expected 30000 or 350)" >&2
+        exit 1
+        ;;
+    esac
+
+    flake_dir="''${DOTFILES_FLAKE:-}"
+    if [ -z "$flake_dir" ]; then
+      if [ -f ./flake.nix ]; then
+        flake_dir="$PWD"
+      else
+        flake_dir="$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || true)"
+      fi
+    fi
+    if [ -z "$flake_dir" ] || [ ! -f "$flake_dir/flake.nix" ]; then
+      echo "Run switch inside your Nix repository, or set DOTFILES_FLAKE=/path/to/repo" >&2
+      exit 1
+    fi
+    flake_dir="$(cd "$flake_dir" && pwd -P)"
+
+    rebuild="$(command -v darwin-rebuild || true)"
+    if [ -z "$rebuild" ]; then
+      echo "darwin-rebuild was not found in PATH" >&2
+      exit 1
+    fi
+
+    export DOTFILES_AI_ROLE="$role"
+    export DOTFILES_DARWIN_USER="''${DOTFILES_DARWIN_USER:-$(/usr/bin/id -un)}"
+    export DOTFILES_DARWIN_HOME="''${DOTFILES_DARWIN_HOME:-$HOME}"
+    export DOTFILES_GITHUB_USER="''${DOTFILES_GITHUB_USER:-}"
+
+    echo "Mac: $model | AI role: $role | Darwin target: $profile"
+    (cd "$flake_dir" && "$rebuild" build --impure --flake ".#$profile" "$@")
+    cd "$flake_dir"
+    exec /usr/bin/sudo /usr/bin/env \
+      DOTFILES_AI_ROLE="$DOTFILES_AI_ROLE" \
+      DOTFILES_DARWIN_USER="$DOTFILES_DARWIN_USER" \
+      DOTFILES_DARWIN_HOME="$DOTFILES_DARWIN_HOME" \
+      DOTFILES_GITHUB_USER="$DOTFILES_GITHUB_USER" \
+      "$rebuild" switch --impure --flake ".#$profile" "$@"
+  '';
+
 in
 {
   imports = [
@@ -79,38 +148,66 @@ in
 
   # Enable home-manager
   home-manager = {
+    extraSpecialArgs = {
+      inherit nixpkgs-opencode;
+      role = aiRole;
+    };
     backupFileExtension = "bk";
     useGlobalPkgs = true;
     useUserPackages = true;
     verbose = true;
-    users.${user} = { pkgs, config, lib, ... }:
+    users.${user} = { pkgs, config, lib, role, ... }:
       let
         sharedFiles = import ../shared/files.nix { };
       in
       {
+        # Always load the AI configuration on both Apple Silicon Macs.
+        # Machine-specific settings are selected using the role passed
+        # through Home Manager's extraSpecialArgs above.
         imports = [
           ../shared/emacs-repository.nix
           ../shared/gpg-agent.nix
+          (import ./ai.nix { inherit role; })
         ];
 
         home = {
           # This is an internal compatibility configuration for home-manager,
           # only to be changed under very careful conditions.
           sessionVariables = {
-            EDITOR = "${pkgs.emacs}/bin/emacsclient -t";
+            EDITOR = "emacsclient -t";
             GITHUB_USER = githubUser;
           };
 
           enableNixpkgsReleaseCheck = false;
           file = sharedFiles // additionalFiles;
-          packages = pkgs.callPackage ./packages.nix { };
+          packages = (pkgs.callPackage ./packages.nix { }) ++ [ switchCommand ];
 
           stateVersion = "23.11";
         };
 
-        programs = { } // import ../shared/home-manager.nix {
-          inherit config githubUser pkgs lib;
+        targets.darwin = {
+          copyApps.enable = true;
+          linkApps.enable = false;
         };
+
+        programs = lib.recursiveUpdate
+          (import ../shared/home-manager.nix {
+            inherit config githubUser pkgs lib;
+          })
+          {
+            zsh.shellAliases.switch = lib.mkForce
+              "${switchCommand}/bin/switch";
+
+            emacs = {
+              enable = true;
+              package = pkgs.emacs;
+
+              extraPackages = epkgs: [
+                epkgs.gptel
+                epkgs.agent-shell
+              ];
+            };
+          };
 
         # Marked broken Oct 20, 2022 check later to remove this
         # https://github.com/nix-community/home-manager/issues/3344

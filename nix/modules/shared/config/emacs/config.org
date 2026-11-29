@@ -137,6 +137,7 @@
     ;; (require 'init-tailwind)
     ;; (require 'init-plantuml)
     ;; (require 'init-tramp)
+    (require 'init-gptel)
 
     (provide 'init-local)
 
@@ -183,30 +184,53 @@
 
 *** Lisp Folder
     Decrypt and remove the crypt directive or it won't tangle
-**** AI                                                                         :crypt:
------BEGIN PGP MESSAGE-----
+**** AI
+#+begin_src emacs-lisp :tangle ~/.emacs.d/custom/init-gptel.el :mkdirp yes
+  ;;; init-gptel.el --- AI automation -*- lexical-binding: t -*-
+  ;;; Commentary:
+  ;;; Code:
+  (with-eval-after-load 'gptel
+    ;; Detect which Apple computer is running Emacs.
+    (let* ((hardware
+            (car (process-lines
+                  "/usr/sbin/sysctl" "-n" "hw.model")))
+           (model
+            (if (string-prefix-p "Mac13," hardware)
+                'qwen3-coder:30b
+              'qwen3.5:9b)))
 
-hQIMA0W4l8nHGHn8ARAAjj1bAOupclYr3R/58C6NChaQ0kf9Tb6/cbJlp6vVyGhr
-JxymCfANmOa0oK7LdQ95ZE12cMow/6wPLeOBgygSSPLgEIL0Ga8fqDcSqk/s4gOQ
-wM4HxdDSdeGNVz3emri/FMBSEHFtUNDCeQAIQQcsnRLQY9a70ETnuAdkLH0Pbhh1
-YkkbG1bFgVSFzcMg7ZWWLxj5rL3TgMv1BzHzGjflL/8x+LU46s4YEh7t5y2rgdTx
-wOADK38F6OyK99o2liTy1wGwP0tFoTAYzsse1pITLVE5wAW1FCEYhIN5scC8ryIz
-lB+e1Sc0jZvAFZ8cht8cYe9Vcq55ZbpoZoalpWFagdQRrgZdUA8Zklc9mfT+sdT9
-DEXf+ocxvLm3XXpG9xzV4/tGtYKRp4zMzZWjyyZGChsN63a8Y3MxTfDQAYOWCZXU
-LPnmZGl0wVxWnrygLtfqWnnikJ8cd5MzSJXNA8YLaxlQ8HxHmvEhNr0HFh2gPx/V
-G0syw6zhggMY0lvq6tKyJpgANZvKCwRheLtbKiSJeKUPhLMnB0PNdEwk8+iYE/lL
-5CZU2XN/ayI4Bn6O1R5TXQg0USTjHfj6VqH80vxObStw+HbMRribRTo75cRQTLWu
-hz7XPpXoXgqGZuhihf3KON3Qw4nrT9gwu0svPcwmfpKkMQ+xWtp2KiMpfW4kctLS
-wKcBKv/EnOe+37DeOwo1yVpHWnh+wbu16LtnMfwL4uFPJ+/voKJykNARBRCqTb+6
-beROzj3N2ijpwxo+B0yxgzqJiHD+rN8d0uxhtQBxlcUoFSimIlgzGoLA1twE9yH1
-0xDH0U2vgcjiYxew5PLBcp1D7F/6HveDupOebVQGADmboKudqDxeIP99IeVXIWOa
-CSZwiveqqmXexWbc4tqUlg9E/4ilfuD0a7hyVsbEVnAO8Lp+g0uvAkcLsmIU/eBy
-oEcGXCsYMxm+69J48o8JfBgxnC0+YJshtjORTNk8s+dUMHKdPy18hAAH/QQURb2O
-0/i8uGHvAoNco0+kFv3GhcuXGc0gWJUbM0vcTHgImmqTC0MjkoV+j7Ki5HakRPI/
-QyHA70tUPxR8hr/eUodiaJAfccTVt7b86b77Pn8tMu9caV7LUNlzXj8fxztCQ5EB
-LXboy79tJWDCCKofHmbNTYuDjDhD5/QUcg==
-=2+Yv
------END PGP MESSAGE-----
+      ;; Local Ollama backend
+      (setq gptel-backend
+            (gptel-make-ollama "Local-Ollama"
+              :host "localhost:11434"
+              :stream t
+              :models '(qwen3-coder:30b
+                        qwen3.5:9b)))
+
+      ;; Select the appropriate model
+      (setq gptel-model model
+            gptel-default-mode 'org-mode)
+
+      ;; Open AI chat
+      (global-set-key (kbd "C-c k c") #'gptel)
+
+      ;; Send request
+      (global-set-key (kbd "C-c k s") #'gptel-send)
+
+      ;; AI menu / model selection
+      (global-set-key (kbd "C-c k m") #'gptel-menu)
+
+      ;; Refactor selected code
+      (global-set-key (kbd "C-c k r") #'gptel-rewrite)
+
+      ;; Add context
+      (global-set-key (kbd "C-c k a") #'gptel-add)))
+
+  (provide 'init-gptel)
+  ;;; init-gptel.el ends here
+
+#+end_src
+
 **** Corfu
 #+begin_src emacs-lisp :tangle ~/.emacs.d/custom/init-corfu-customizations.el :mkdirp yes
   ;;; init-corfu-customizations.el --- Completion with Corfu -*- lexical-binding: t -*-
