@@ -60,6 +60,9 @@ in
           ${pkgs.gnupg}/bin/gpg-connect-agent --quiet updatestartuptty /bye >/dev/null 2>&1 || true
         fi
         unset gpg_ssh_socket
+
+        # Set common PATH once to avoid duplication and conflicts between bash and zsh
+        export PATH="$HOME/.pnpm-packages/bin:$HOME/.pnpm-packages:$HOME/.npm-packages/bin:$HOME/bin:$HOME/.local/share/bin:$PATH"
       ''
     ];
   };
@@ -106,10 +109,6 @@ in
           ${pkgs.gnupg}/bin/gpg-connect-agent --quiet updatestartuptty /bye >/dev/null 2>&1 || true
         fi
         unset gpg_ssh_socket
-
-        export PATH="$HOME/.pnpm-packages/bin:$HOME/.pnpm-packages:$PATH"
-        export PATH="$HOME/.npm-packages/bin:$HOME/bin:$PATH"
-        export PATH="$HOME/.local/share/bin:$PATH"
 
         export ALTERNATE_EDITOR="emacs"
         export EDITOR="emacsclient -t"

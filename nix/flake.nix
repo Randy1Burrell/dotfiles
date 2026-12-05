@@ -57,22 +57,34 @@
       # evaluations. Pure checks retain the repository owner's account.
       darwinUser =
         let detectedUser = builtins.getEnv "DOTFILES_DARWIN_USER";
-        in if detectedUser != "" then detectedUser else user;
+            fallbackUser = "randyburrell";
+        in if detectedUser != "" then detectedUser 
+           else if (builtins.pathExists "/Users/randyburrell") then "randyburrell"
+           else fallbackUser;
       darwinHome =
         let detectedHome = builtins.getEnv "DOTFILES_DARWIN_HOME";
-        in if detectedHome != "" then detectedHome else "/Users/${darwinUser}";
+            fallbackHome = "/Users/${darwinUser}";
+        in if detectedHome != "" then detectedHome else fallbackHome;
       genericLinuxUser =
         let detectedUser = builtins.getEnv "DOTFILES_LINUX_USER";
-        in if detectedUser != "" then detectedUser else user;
+            fallbackUser = "randyburrell";
+        in if detectedUser != "" then detectedUser 
+           else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
+           else fallbackUser;
       genericLinuxHome =
         let detectedHome = builtins.getEnv "DOTFILES_LINUX_HOME";
-        in if detectedHome != "" then detectedHome else "/home/${genericLinuxUser}";
+            fallbackHome = "/home/${genericLinuxUser}";
+        in if detectedHome != "" then detectedHome else fallbackHome;
       nixosUser =
         let detectedUser = builtins.getEnv "DOTFILES_NIXOS_USER";
-        in if detectedUser != "" then detectedUser else user;
+            fallbackUser = "randyburrell";
+        in if detectedUser != "" then detectedUser 
+           else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
+           else fallbackUser;
       nixosHome =
         let detectedHome = builtins.getEnv "DOTFILES_NIXOS_HOME";
-        in if detectedHome != "" then detectedHome else "/home/${nixosUser}";
+            fallbackHome = "/home/${nixosUser}";
+        in if detectedHome != "" then detectedHome else fallbackHome;
       nixosHostName =
         let detectedHostName = builtins.getEnv "DOTFILES_NIXOS_HOSTNAME";
         in if detectedHostName != "" then detectedHostName else "nixos";

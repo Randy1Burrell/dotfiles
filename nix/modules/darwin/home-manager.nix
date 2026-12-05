@@ -15,14 +15,6 @@ let
 
   additionalFiles = import ./files.nix { inherit user config pkgs; };
 
-  # The switch wrapper detects Apple hardware and passes the role to
-  # Home Manager. A direct rebuild without that variable still imports
-  # ai.nix and enables Ollama with role = "none".
-  requestedRole = builtins.getEnv "DOTFILES_AI_ROLE";
-  aiRole =
-    if builtins.elem requestedRole [ "studio" "laptop" ]
-    then requestedRole else "none";
-
   switchCommand = pkgs.writeShellScriptBin "switch" ''
     set -euo pipefail
 
@@ -147,10 +139,32 @@ in
   };
 
   # Enable home-manager
-  home-manager = {
+  home-manager = let
+  # The switch wrapper detects Apple hardware and passes the role to
+  # Home Manager. A direct rebuild without that variable still imports
+  # ai.nix and enables Ollama with role = "none".
+  requestedRole = builtins.getEnv "DOTFILES_AI_ROLE";
+  aiRole =
+    if builtins.elem requestedRole [ "studio" "laptop" ]
+    then requestedRole else "none";
+
+  requestedDefaultModel = builtins.getEnv "DOTFILES_AI_DEFAULT_MODEL";
+
+  defaultModelFor = role:
+    if role == "studio"
+    then "qwen3-coder:30b"
+    else "qwen3.5:9b";
+
+  defaultModel =
+    if requestedDefaultModel != ""
+    then requestedDefaultModel
+    else defaultModelFor aiRole;
+  in
+  {
     extraSpecialArgs = {
       inherit nixpkgs-opencode;
       role = aiRole;
+      inherit defaultModel;
     };
     backupFileExtension = "bk";
     useGlobalPkgs = true;
@@ -167,7 +181,7 @@ in
         imports = [
           ../shared/emacs-repository.nix
           ../shared/gpg-agent.nix
-          (import ./ai.nix { inherit role; })
+          (import ./ai.nix { inherit role defaultModel; })
         ];
 
         home = {
@@ -176,6 +190,8 @@ in
           sessionVariables = {
             EDITOR = "emacsclient -t";
             GITHUB_USER = githubUser;
+            AI_NODE_ROLE = role;
+            AI_DEFAULT_MODEL = defaultModel;
           };
 
           enableNixpkgsReleaseCheck = false;

@@ -4,13 +4,14 @@
 #
 # Ollama runs as a user launchd service. A separate launchd agent
 # downloads the configured model after Ollama becomes reachable.
-{ role }:
+{ role, defaultModel ? null }:
 { config, lib, pkgs, nixpkgs-opencode, ... }:
 
 let
   # This script is installed as `ai-model-sync` on both Macs.
   # If a normal/impure-free Darwin switch supplies role="none", the
   # runtime hardware check still selects the right model.
+
   modelSync = pkgs.writeShellApplication {
     name = "ai-model-sync";
     runtimeInputs = [ pkgs.ollama pkgs.curl pkgs.coreutils ];
@@ -23,18 +24,18 @@ let
       configured_role=${lib.escapeShellArg role}
       case "$configured_role" in
         studio)
-          model="qwen3-coder:30b"
+          models=("qwen3-coder:30b" "qwen3:30b-a3b" "gpt-oss:20b")
           ;;
         laptop)
-          model="qwen3.5:9b"
+          models=("qwen3.5:9b" "gpt-oss:20b")
           ;;
         none)
           case "$(/usr/sbin/sysctl -n hw.model)" in
             Mac13,[1-2])
-              model="qwen3-coder:30b"
+              models=("qwen3-coder:30b" "qwen3:30b-a3b" "gpt-oss:20b")
               ;;
             MacBookPro18,[1-4])
-              model="qwen3.5:9b"
+              models=("gpt-oss:20b")
               ;;
             *)
               echo "Cannot select AI model: unknown Mac hardware." >&2
@@ -50,28 +51,59 @@ let
 
       export OLLAMA_HOST="http://127.0.0.1:11434"
 
-      echo "Waiting for the Ollama server ($model) ..."
-      ready=0
-      for attempt in $(seq 1 120); do
-        if curl --fail --silent --show-error --max-time 3 \
-          "$OLLAMA_HOST/api/tags" >/dev/null 2>&1; then
-          ready=1
-          break
-        fi
-        sleep 2
-      done
+      # Handle single model vs multiple models
+      if [ -n "''${models:-}" ]; then
+        # Process multiple models
+        for model in "''${models[@]}"; do
+          echo "Waiting for the Ollama server ($model) ..."
+          ready=0
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --show-error --max-time 3 \
+              "$OLLAMA_HOST/api/tags" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
 
-      if [ "$ready" -ne 1 ]; then
-        echo "Ollama did not start after $attempt attempts. Check launchctl and try ai-model-sync." >&2
-        exit 1
-      fi
+          if [ "$ready" -ne 1 ]; then
+            echo "Ollama did not start after $attempt attempts. Check launchctl and try ai-model-sync." >&2
+            exit 1
+          fi
 
-      if ollama show "$model" >/dev/null 2>&1; then
-        echo "Already installed: $model"
+          if ollama show "$model" >/dev/null 2>&1; then
+            echo "Already installed: $model"
+          else
+            echo "Downloading $model (first run may use many GB) ..."
+            ollama pull "$model"
+            echo "Successfully downloaded: $model"
+          fi
+        done
       else
-        echo "Downloading $model (first run may use many GB) ..."
-        ollama pull "$model"
-        echo "Successfully downloaded: $model"
+        # Process single model (existing behavior)
+        echo "Waiting for the Ollama server ($model) ..."
+        ready=0
+        for attempt in $(seq 1 120); do
+          if curl --fail --silent --show-error --max-time 3 \
+            "$OLLAMA_HOST/api/tags" >/dev/null 2>&1; then
+            ready=1
+            break
+          fi
+          sleep 2
+        done
+
+        if [ "$ready" -ne 1 ]; then
+          echo "Ollama did not start after $attempt attempts. Check launchctl and try ai-model-sync." >&2
+          exit 1
+        fi
+
+        if ollama show "$model" >/dev/null 2>&1; then
+          echo "Already installed: $model"
+        else
+          echo "Downloading $model (first run may use many GB) ..."
+          ollama pull "$model"
+          echo "Successfully downloaded: $model"
+        fi
       fi
     '';
   };
@@ -100,7 +132,8 @@ in
 
   services.ollama = {
     enable = true;
-    host = "127.0.0.1";
+    # host = "127.0.0.1";
+    host = "0.0.0.0";
     port = 11434;
     environmentVariables = {
       OLLAMA_NUM_PARALLEL = "1";
@@ -132,6 +165,7 @@ in
     # Start with native Ollama discovery.
     settings = {
       "$schema" = "https://opencode.ai/config.json";
+      "model" = "ollama/${defaultModel}";
     };
   };
 

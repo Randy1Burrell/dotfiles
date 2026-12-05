@@ -226,6 +226,29 @@
       ;; Add context
       (global-set-key (kbd "C-c k a") #'gptel-add)))
 
+  (with-eval-after-load 'agent-shell-opencode
+    (setq agent-shell-opencode-acp-command
+          '("opencode" "acp")
+
+          agent-shell-opencode-authentication
+          (agent-shell-opencode-make-authentication
+           :none t)
+
+          agent-shell-opencode-default-model-id nil)
+          ;; Disable legacy ACP model selection.
+
+    (evil-define-key 'normal agent-shell-mode-map (kbd "za") #'agent-shell-ui-toggle-fragment-at-point)
+    (evil-define-key 'normal agent-shell-mode-map (kbd "zo") #'agent-shell-ui-toggle-fragment-at-point)
+
+    ;; Use modern ACP configuration options.
+    (let ((model (getenv "AI_DEFAULT_MODEL")))
+      (setq agent-shell-opencode-default-config-options
+            (when (and model (not (string-empty-p model)))
+              `(("model" .
+                 ,(if (string-prefix-p "ollama/" model)
+                      model
+                    (concat "ollama/" model))))))))
+
   (provide 'init-gptel)
   ;;; init-gptel.el ends here
 
@@ -3266,8 +3289,8 @@ and the additions can be reviewed or disabled independently.
     (setq dashboard-startup-banner 'ascii
           dashboard-banner-logo-title "Welcome to your life"
           dashboard-center-content t
-          dashboard-items '((projects . 5)
-                            (recents . 5))
+          dashboard-items '((projects . 10)
+                            (recents . 15))
           dashboard-projects-backend 'projectile
           dashboard-set-file-icons t
           dashboard-set-footer nil

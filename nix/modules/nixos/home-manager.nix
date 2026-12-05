@@ -39,7 +39,18 @@ in
     username = user;
     inherit homeDirectory;
     packages = pkgs.callPackage ./packages.nix { };
-    file = shared-files // import ./files.nix { inherit homeDirectory user; };
+    file = {
+      # Files from shared locations (avoiding overlap with local files)
+      ".gitconfig" = {
+        text = ''
+          # Git configuration is managed at ~/.config/git/config by Home Manager.
+        '';
+      };
+      
+      # Other shared files like Emacs config, etc. are defined in shared-files
+      
+      # Specific NixOS-related files from ./files.nix (for local system configurations)
+    } // shared-files // import ./files.nix { inherit homeDirectory user; };
     stateVersion = "21.05";
     sessionVariables.GITHUB_USER = githubUser;
   };

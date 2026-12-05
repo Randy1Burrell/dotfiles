@@ -63,6 +63,9 @@ in
 
   ngrok
 
+  # AI
+  codex
+
   # Encryption and security tools
   age
   age-plugin-yubikey
@@ -122,4 +125,4 @@ in
   python3
   python3Packages.virtualenv
 ]) ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.emacs ]
-   ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.mas ]
+++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.mas ]

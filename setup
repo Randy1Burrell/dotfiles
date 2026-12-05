@@ -1944,8 +1944,25 @@ interactive_menu() {
     fi
 
     case "${choice}" in
-      1|switch) action="switch" ;;
-      2|build) action="build" ;;
+      1|switch|2|build)
+        printf '\n'
+        if command -v switch >/dev/null 2>&1; then
+          if (DOTFILES_FLAKE="${FLAKE_DIR}" switch); then
+            info "switch completed"
+          else
+            action_status=$?
+            printf '\033[1;31mAction switch failed with status %s.\033[0m\n' \
+              "${action_status}" >&2
+          fi
+        elif (DOTFILES_FLAKE="${FLAKE_DIR}" run_action switch); then
+          info "switch completed"
+        else
+          action_status=$?
+          printf '\033[1;31mAction switch failed with status %s.\033[0m\n' \
+            "${action_status}" >&2
+        fi
+        continue
+        ;;
       3|check) action="check" ;;
       4|apply) action="apply" ;;
       5|clean) action="clean" ;;
