@@ -98,12 +98,38 @@ in
     onActivation = {
       autoUpdate = true;
       upgrade = true;
-      cleanup = "none";
+      cleanup = "zap";
       extraEnv.HOMEBREW_BUNDLE_CLEANUP_NO_MAS = "1";
       extraFlags = [ "install" "--force-cleanup" ];
     };
-    casks = pkgs.callPackage ./casks.nix { };
-    brews = pkgs.callPackage ./brews.nix { };
+
+
+    taps = [
+      "homebrew/core"
+      "homebrew/cask"
+      {
+        name = "jundot/omlx";
+        clone_target = "https://github.com/jundot/omlx";
+        trusted = true;
+      }
+      {
+        name = "mikesplain/omlx";
+        clone_target = "https://github.com/mikesplain/homebrew-omlx";
+        trusted = true;
+      }
+    ];
+
+    casks = (pkgs.callPackage ./casks.nix { }) ++ [
+      "mikesplain/omlx/omlx"
+    ];
+
+    brews = (pkgs.callPackage ./brews.nix { }) ++ [
+      # {
+      #   name = "jundot/omlx/omlx";
+      #   trusted = true;
+      # }
+    ];
+
 
     # These app IDs are from using the mas CLI app
     # mas = mac app store
@@ -139,98 +165,137 @@ in
   };
 
   # Enable home-manager
-  home-manager = let
-  # The switch wrapper detects Apple hardware and passes the role to
-  # Home Manager. A direct rebuild without that variable still imports
-  # ai.nix and enables Ollama with role = "none".
-  requestedRole = builtins.getEnv "DOTFILES_AI_ROLE";
-  aiRole =
-    if builtins.elem requestedRole [ "studio" "laptop" ]
-    then requestedRole else "none";
+  home-manager =
+    let
+      # The switch wrapper detects Apple hardware and passes the role to
+      # Home Manager. A direct rebuild without that variable still imports
+      # ai.nix and enables Ollama with role = "none".
+      requestedRole = builtins.getEnv "DOTFILES_AI_ROLE";
+      aiRole =
+        if builtins.elem requestedRole [ "studio" "laptop" ]
+        then requestedRole else "none";
 
-  requestedDefaultModel = builtins.getEnv "DOTFILES_AI_DEFAULT_MODEL";
+      requestedDefaultModel = builtins.getEnv "DOTFILES_AI_DEFAULT_MODEL";
 
-  defaultModelFor = role:
-    if role == "studio"
-    then "qwen3-coder:30b"
-    else "qwen3.5:9b";
+      defaultModelFor = role:
+        if role == "studio"
+        then "qwen3-coder:30b"
+        else "qwen3.5:9b";
 
-  defaultModel =
-    if requestedDefaultModel != ""
-    then requestedDefaultModel
-    else defaultModelFor aiRole;
-  in
-  {
-    extraSpecialArgs = {
-      inherit nixpkgs-opencode;
-      role = aiRole;
-      inherit defaultModel;
-    };
-    backupFileExtension = "bk";
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    verbose = true;
-    users.${user} = { pkgs, config, lib, role, ... }:
-      let
-        sharedFiles = import ../shared/files.nix { };
-      in
-      {
-        # Always load the AI configuration on both Apple Silicon Macs.
-        # Machine-specific settings are selected using the role passed
-        # through Home Manager's extraSpecialArgs above.
-        imports = [
-          ../shared/emacs-repository.nix
-          ../shared/gpg-agent.nix
-          (import ./ai.nix { inherit role defaultModel; })
-        ];
-
-        home = {
-          # This is an internal compatibility configuration for home-manager,
-          # only to be changed under very careful conditions.
-          sessionVariables = {
-            EDITOR = "emacsclient -t";
-            GITHUB_USER = githubUser;
-            AI_NODE_ROLE = role;
-            AI_DEFAULT_MODEL = defaultModel;
-          };
-
-          enableNixpkgsReleaseCheck = false;
-          file = sharedFiles // additionalFiles;
-          packages = (pkgs.callPackage ./packages.nix { }) ++ [ switchCommand ];
-
-          stateVersion = "23.11";
-        };
-
-        targets.darwin = {
-          copyApps.enable = true;
-          linkApps.enable = false;
-        };
-
-        programs = lib.recursiveUpdate
-          (import ../shared/home-manager.nix {
-            inherit config githubUser pkgs lib;
-          })
-          {
-            zsh.shellAliases.switch = lib.mkForce
-              "${switchCommand}/bin/switch";
-
-            emacs = {
-              enable = true;
-              package = pkgs.emacs;
-
-              extraPackages = epkgs: [
-                epkgs.gptel
-                epkgs.agent-shell
-              ];
-            };
-          };
-
-        # Marked broken Oct 20, 2022 check later to remove this
-        # https://github.com/nix-community/home-manager/issues/3344
-        manual.manpages.enable = false;
+      defaultModel =
+        if requestedDefaultModel != ""
+        then requestedDefaultModel
+        else defaultModelFor aiRole;
+    in
+    {
+      extraSpecialArgs = {
+        inherit nixpkgs-opencode;
+        role = aiRole;
+        inherit defaultModel;
       };
-  };
+      backupFileExtension = "bk";
+      useGlobalPkgs = true;
+      useUserPackages = true;
+      verbose = true;
+      users.${user} = { pkgs, config, lib, role, ... }:
+        let
+          sharedFiles = import ../shared/files.nix { };
+        in
+        {
+          # Always load the AI configuration on both Apple Silicon Macs.
+          # Machine-specific settings are selected using the role passed
+          # through Home Manager's extraSpecialArgs above.
+          imports = [
+            ../shared/emacs-repository.nix
+            ../shared/gpg-agent.nix
+            (import ./ai.nix { inherit role defaultModel; })
+            (import ./olmx.nix)
+            (import ./opencode.nix { inherit role; })
+          ];
 
+          home = {
+            # This is an internal compatibility configuration for home-manager,
+            # only to be changed under very careful conditions.
+            sessionVariables = {
+              EDITOR = "emacsclient -t";
+              GITHUB_USER = githubUser;
+              AI_NODE_ROLE = role;
+              AI_DEFAULT_MODEL = defaultModel;
+            };
+
+            enableNixpkgsReleaseCheck = false;
+            file = sharedFiles // additionalFiles;
+            packages = (pkgs.callPackage ./packages.nix { }) ++ [ switchCommand ];
+
+            stateVersion = "23.11";
+          };
+
+          targets.darwin = {
+            copyApps.enable = true;
+            linkApps.enable = false;
+          };
+
+          programs = lib.recursiveUpdate
+            (import ../shared/home-manager.nix {
+              inherit config githubUser pkgs lib;
+            })
+            {
+              zsh.shellAliases.switch = lib.mkForce
+                "${switchCommand}/bin/switch";
+
+              emacs = {
+                enable = true;
+                package = pkgs.emacs;
+
+                extraPackages = epkgs: [
+                  epkgs.gptel
+                  epkgs.agent-shell
+                ];
+                extraConfig = ''
+                  (with-eval-after-load 'gptel
+                    (let* ((hardware
+                            (string-trim
+                             (shell-command-to-string
+                              "/usr/sbin/sysctl -n hw.model")))
+
+                           (model
+                            (if (string-prefix-p "Mac13,1" hardware)
+                                "Qwen3-Coder-30B-A3B-Instruct-4bit"
+                              "Qwen3.5-9B-MLX-4bit")))
+
+                      (setq gptel-backend
+                            (gptel-make-openai
+                             "oMLX"
+                             :host "127.0.0.1:8000"
+                             :protocol "http"
+                             :endpoint "/v1/chat/completions"
+                             :stream t
+
+                             ;; Use the real key from the environment or
+                             ;; Emacs auth-source; no secrets enter Nix.
+                             :key
+                             (lambda ()
+                               (or (getenv "OMLX_API_KEY")
+                                   (auth-source-pick-first-password
+                                    :host "127.0.0.1"
+                                    :port "8000"
+                                    :user "omlx")
+                                   "none"))
+
+                             :models (list model)))
+
+                      (setq gptel-model model)))
+                '';
+              };
+            };
+
+          # Marked broken Oct 20, 2022 check later to remove this
+          # https://github.com/nix-community/home-manager/issues/3344
+          manual.manpages.enable = false;
+        };
+    };
+
+  # file.".zshrc".force = true;
   # Fully declarative dock using the latest from Nix Store
   local = {
     dock = {

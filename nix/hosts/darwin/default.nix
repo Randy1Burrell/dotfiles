@@ -44,9 +44,14 @@
   # Home Manager initializes completion after removing Homebrew's
   # group-writable completion paths from fpath.
   programs.zsh = {
+    enable = true;
+    enableCompletion = true;
+    enableAutosuggestions = true;
+    enableSyntaxHighlighting = true;
     enableGlobalCompInit = false;
     enableBashCompletion = false;
   };
+
 
   # Load configuration that is shared across systems
   environment = {

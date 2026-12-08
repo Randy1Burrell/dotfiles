@@ -113,6 +113,11 @@ let
     system = pkgs.stdenv.hostPlatform.system;
   };
 
+  modelId =
+    if role == "studio" then
+      "Qwen3-Coder-30B-A3B-Instruct-4bit"
+    else
+      "Qwen3.5-9B-MLX-4bit";
 in
 {
   assertions = [{
@@ -159,13 +164,38 @@ in
 
   programs.opencode = {
     enable = true;
-    # OpenCode 2.x from separately pinned Nixpkgs
     package = opencodePkgs.opencode;
 
-    # Start with native Ollama discovery.
     settings = {
       "$schema" = "https://opencode.ai/config.json";
-      "model" = "ollama/${defaultModel}";
+
+      model = "omlx/${modelId}";
+
+      providers.omlx = {
+        name = "oMLX Local";
+        package = "@opencode/ai/providers/openai-compatible";
+
+        settings = {
+          baseURL = "http://127.0.0.1:8000/v1";
+          apiKey = "{file:~/.config/secrets/omlx-api-key}";
+
+        };
+
+        models."${modelId}" = {
+          modelID = modelId;
+          name = modelId;
+
+          capabilities = {
+            input = [ "text" ];
+            output = [ "text" ];
+          };
+
+          limit = {
+            context = 32768;
+            output = 8192;
+          };
+        };
+      };
     };
   };
 

@@ -25,8 +25,17 @@
       url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    omlx-tap = {
+      url = "github:jundot/omlx";
+      flake = false;
+    };
+    omlx-gui-tap = {
+      url = "github:mikesplain/homebrew-omlx";
+      flake = false;
+    };
     nix-homebrew = {
       url = "github:zhaofengli-wip/nix-homebrew";
+
     };
     brew = {
       url = "github:homebrew/brew";
@@ -50,41 +59,53 @@
     };
   };
 
-  outputs = { self, darwin, nix-homebrew, nixpkgs-opencode, brew, homebrew-core, homebrew-cask, home-manager, nixpkgs, disko, agenix, secrets } @inputs:
+  outputs = { self, darwin, omlx-tap, omlx-gui-tap, nix-homebrew, nixpkgs-opencode, brew, homebrew-core, homebrew-cask, home-manager, nixpkgs, disko, agenix, secrets } @inputs:
     let
       user = "randyburrell";
       # setup supplies host identities during impure macOS and Linux
       # evaluations. Pure checks retain the repository owner's account.
       darwinUser =
-        let detectedUser = builtins.getEnv "DOTFILES_DARWIN_USER";
-            fallbackUser = "randyburrell";
-        in if detectedUser != "" then detectedUser 
-           else if (builtins.pathExists "/Users/randyburrell") then "randyburrell"
-           else fallbackUser;
+        let
+          detectedUser = builtins.getEnv "DOTFILES_DARWIN_USER";
+          fallbackUser = "randyburrell";
+        in
+        if detectedUser != "" then detectedUser
+        else if (builtins.pathExists "/Users/randyburrell") then "randyburrell"
+        else fallbackUser;
       darwinHome =
-        let detectedHome = builtins.getEnv "DOTFILES_DARWIN_HOME";
-            fallbackHome = "/Users/${darwinUser}";
-        in if detectedHome != "" then detectedHome else fallbackHome;
+        let
+          detectedHome = builtins.getEnv "DOTFILES_DARWIN_HOME";
+          fallbackHome = "/Users/${darwinUser}";
+        in
+        if detectedHome != "" then detectedHome else fallbackHome;
       genericLinuxUser =
-        let detectedUser = builtins.getEnv "DOTFILES_LINUX_USER";
-            fallbackUser = "randyburrell";
-        in if detectedUser != "" then detectedUser 
-           else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
-           else fallbackUser;
+        let
+          detectedUser = builtins.getEnv "DOTFILES_LINUX_USER";
+          fallbackUser = "randyburrell";
+        in
+        if detectedUser != "" then detectedUser
+        else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
+        else fallbackUser;
       genericLinuxHome =
-        let detectedHome = builtins.getEnv "DOTFILES_LINUX_HOME";
-            fallbackHome = "/home/${genericLinuxUser}";
-        in if detectedHome != "" then detectedHome else fallbackHome;
+        let
+          detectedHome = builtins.getEnv "DOTFILES_LINUX_HOME";
+          fallbackHome = "/home/${genericLinuxUser}";
+        in
+        if detectedHome != "" then detectedHome else fallbackHome;
       nixosUser =
-        let detectedUser = builtins.getEnv "DOTFILES_NIXOS_USER";
-            fallbackUser = "randyburrell";
-        in if detectedUser != "" then detectedUser 
-           else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
-           else fallbackUser;
+        let
+          detectedUser = builtins.getEnv "DOTFILES_NIXOS_USER";
+          fallbackUser = "randyburrell";
+        in
+        if detectedUser != "" then detectedUser
+        else if (builtins.pathExists "/home/randyburrell") then "randyburrell"
+        else fallbackUser;
       nixosHome =
-        let detectedHome = builtins.getEnv "DOTFILES_NIXOS_HOME";
-            fallbackHome = "/home/${nixosUser}";
-        in if detectedHome != "" then detectedHome else fallbackHome;
+        let
+          detectedHome = builtins.getEnv "DOTFILES_NIXOS_HOME";
+          fallbackHome = "/home/${nixosUser}";
+        in
+        if detectedHome != "" then detectedHome else fallbackHome;
       nixosHostName =
         let detectedHostName = builtins.getEnv "DOTFILES_NIXOS_HOSTNAME";
         in if detectedHostName != "" then detectedHostName else "nixos";
@@ -256,6 +277,35 @@
               ids.gids.nixbld = nixbldGid;
             }
             home-manager.darwinModules.home-manager
+            nix-homebrew.darwinModules.nix-homebrew
+            {
+              nix-homebrew = {
+                enable = true;
+
+                # Use the same user as the rest of your Darwin setup.
+                user = darwinUser;
+                mutableTaps = true;
+                # Preserve your previous setting. This was
+                # already a Nix-managed Homebrew installation.
+                autoMigrate = true;
+                enableRosetta = true;
+
+                taps = {
+                  "homebrew/homebrew-core" = homebrew-core;
+                  "homebrew/homebrew-cask" = homebrew-cask;
+
+                  # The source is github:jundot/omlx,
+                  # but Homebrew's tap directory is homebrew-omlx.
+                  "jundot/homebrew-omlx" = omlx-tap;
+                  "mikesplain/omlx" = omlx-gui-tap;
+                };
+
+                trust.formulae = [
+                  "jundot/omlx/omlx"
+                  "mikesplain/omlx/omlx"
+                ];
+              };
+            }
             # nix-homebrew.darwinModules.nix-homebrew
             # {
             #   nix-homebrew = {
@@ -314,6 +364,7 @@
           {
             home-manager = {
               backupFileExtension = "bk";
+              overwriteBackup = true;
               extraSpecialArgs = {
                 user = nixosUser;
                 homeDirectory = nixosHome;
