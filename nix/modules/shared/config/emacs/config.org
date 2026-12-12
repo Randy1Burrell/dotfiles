@@ -186,41 +186,29 @@
   ;;; Commentary:
   ;;; Code:
   (with-eval-after-load 'gptel
-    ;; Detect which Apple computer is running Emacs.
-    (let* ((hardware
-            (car (process-lines
-                  "/usr/sbin/sysctl" "-n" "hw.model")))
-           (model
+    ;; Local Ollama backend.
+    (setq gptel-backend
+          (gptel-make-ollama "Local-Ollama"
+            :host "localhost:11434"
+            :stream t
+            :models '(qwen3-coder:30b
+                      qwen3.5:9b)))
+
+    ;; Pick the default model from the hardware: Macs reporting a "Mac13,"
+    ;; identifier get the larger coder model, everything else the smaller one.
+    (setq gptel-model
+          (let ((hardware (car (process-lines "/usr/sbin/sysctl" "-n" "hw.model"))))
             (if (string-prefix-p "Mac13," hardware)
                 'qwen3-coder:30b
-              'qwen3.5:9b)))
+              'qwen3.5:9b))
+          gptel-default-mode 'org-mode)
 
-      ;; Local Ollama backend
-      (setq gptel-backend
-            (gptel-make-ollama "Local-Ollama"
-              :host "localhost:11434"
-              :stream t
-              :models '(qwen3-coder:30b
-                        qwen3.5:9b)))
-
-      ;; Select the appropriate model
-      (setq gptel-model model
-            gptel-default-mode 'org-mode)
-
-      ;; Open AI chat
-      (global-set-key (kbd "C-c k c") #'gptel)
-
-      ;; Send request
-      (global-set-key (kbd "C-c k s") #'gptel-send)
-
-      ;; AI menu / model selection
-      (global-set-key (kbd "C-c k m") #'gptel-menu)
-
-      ;; Refactor selected code
-      (global-set-key (kbd "C-c k r") #'gptel-rewrite)
-
-      ;; Add context
-      (global-set-key (kbd "C-c k a") #'gptel-add)))
+    ;; AI chat keybindings: open, send, model selection, rewrite, add context.
+    (global-set-key (kbd "C-c k c") #'gptel)
+    (global-set-key (kbd "C-c k s") #'gptel-send)
+    (global-set-key (kbd "C-c k m") #'gptel-menu)
+    (global-set-key (kbd "C-c k r") #'gptel-rewrite)
+    (global-set-key (kbd "C-c k a") #'gptel-add))
 
   (with-eval-after-load 'agent-shell-opencode
     (setq agent-shell-opencode-acp-command
