@@ -16,17 +16,7 @@
 
     ;;; Code:
 
-    ;; Produce backtraces when errors occur: can be helpful to diagnose startup issues
-    (setq debug-on-error nil)
-
     (add-to-list 'load-path (expand-file-name "custom" user-emacs-directory))
-
-    ;;----------------------------------------------------------------------------
-    ;; Taken from https://github.com/akermu/emacs-libvterm/issues/18
-    ;; Fixes this vterm-module problem:
-    ;; apply: Cannot open load file: No such file or directory, vterm-module
-    ;;----------------------------------------------------------------------------
-    ;; (setq system-configuration-options "--with-ns '--enable-locallisppath=/Library/Application Support/Emacs/${version}/site-lisp:/Library/Application Support/Emacs/site-lisp' --with-modules 'CFLAGS=-DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT' --with-x-toolkit=no --with-modules")
 
     ;;----------------------------------------------------------------------------
     ;; Garbage collection: single source of truth for the GC thresholds.
@@ -731,6 +721,9 @@
             evil-want-C-u-scroll t
             evil-want-C-i-jump nil))
     :config
+    ;; Evil stays off at startup by design: everything below (keybindings,
+    ;; states, evil-collection) is wired up but dormant, so `M-x evil-mode`
+    ;; can switch it on mid-session with the full setup already in place.
     (evil-mode nil)
     (define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
     (define-key evil-insert-state-map (kbd "C-h") 'evil-delete-backward-char-and-join)
@@ -3212,22 +3205,20 @@
 
 **** Use Package
 #+begin_src emacs-lisp :tangle ~/.emacs.d/custom/init-use-package.el :mkdirp yes
-  ;;; init-use-package.el --- Provides omnisharp -*- lexical-binding: t -*-
+  ;;; init-use-package.el --- use-package bootstrap -*- lexical-binding: t -*-
   ;;; Commentary:
-  ;; Package manager like brew for MacOSX
+  ;; Ensures use-package is available and configures package installation.
   ;;; Code:
 
   (unless (package-installed-p 'use-package)
     (package-install 'use-package))
 
   (require 'use-package-ensure)
+  ;; Escape hatch for non-Nix-managed packages: `:ensure t` (implicit via this
+  ;; setting) installs anything missing from ELPA at load time.  Under the Nix
+  ;; profile most packages come from nixpkgs/ELPA pins instead; this only kicks
+  ;; in for packages the Nix side does not provide.
   (setq use-package-always-ensure t)
-
-  (use-package auto-package-update
-    :commands (auto-package-update-now)
-    :custom
-    (auto-package-update-delete-old-versions t)
-    (auto-package-update-hide-results t))
 
   (provide 'init-use-package)
   ;;; init-use-package.el ends here
