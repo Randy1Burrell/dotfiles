@@ -6,6 +6,8 @@
   (when (version< emacs-version minimum-version)
     (error "This configuration requires Emacs %s or newer" minimum-version)))
 
+;; Process I/O tuning is owned here, not in init-local.  GC thresholds are
+;; owned by init-local (see the tuning notes in config.org).
 (setq custom-file (locate-user-emacs-file "custom.el")
       read-process-output-max (* 4 1024 1024)
       process-adaptive-read-buffering nil

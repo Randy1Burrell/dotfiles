@@ -4,3 +4,4 @@
 /nix/result
 /.rollback/
 /.agent-shell/
+*.elc

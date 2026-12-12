@@ -5,8 +5,9 @@
 ## Table of Contents
 
 - [Overview](#overview)
-- [Supported systems](#supported-systems)
+- [Installation](#installation)
 - [Quick start](#quick-start)
+- [Supported systems](#supported-systems)
   - [Existing machine](#existing-machine)
   - [New machine](#new-machine)
   - [Bootstrap Git with a YubiKey](#bootstrap-git-with-a-yubikey)
@@ -72,6 +73,18 @@ installer.
 | macOS            | Apple Silicon, Intel | nix-darwin + Home Manager | Complete workstation |
 | NixOS            | ARM64, x86-64 | NixOS + integrated Home Manager | Complete operating system |
 | Ubuntu/Linux     | ARM64, x86-64 | Standalone Home Manager | User environment only |
+
+The corresponding Nix system names are `aarch64-darwin`, `x86_64-darwin`, `aarch64-linux`, and `x86_64-linux`.  `setup` selects one automatically.
+
+## Installation
+
+This repository can be installed on macOS, Linux, and Windows systems with Nix installed. The installation process requires:
+
+1. A system with Nix installed (either through the official installer or through an existing Nix installation)
+2. Git installed and configured
+3. SSH key setup for GitHub access (for cloning the repository)
+
+The corresponding Nix system names are `aarch64-darwin`, `x86_64-darwin`, `aarch64-linux`, and `x86_64-linux`.  `setup` selects one automatically.
 
 The corresponding Nix system names are `aarch64-darwin`,
 `x86_64-darwin`, `aarch64-linux`, and `x86_64-linux`.  `setup` selects one

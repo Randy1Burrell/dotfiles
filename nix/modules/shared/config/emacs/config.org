@@ -29,14 +29,20 @@
     ;; (setq system-configuration-options "--with-ns '--enable-locallisppath=/Library/Application Support/Emacs/${version}/site-lisp:/Library/Application Support/Emacs/site-lisp' --with-modules 'CFLAGS=-DFD_SETSIZE=10000 -DDARWIN_UNLIMITED_SELECT' --with-x-toolkit=no --with-modules")
 
     ;;----------------------------------------------------------------------------
-    ;; Adjust garbage collection thresholds during startup, and thereafter
+    ;; Garbage collection: single source of truth for the GC thresholds.
+    ;; Bootstraps only suppress GC before packages load; the values below own
+    ;; startup and steady state.  Process I/O tuning
+    ;; (`read-process-output-max') is owned by the bootstrap instead, so it is
+    ;; deliberately not overridden here.
     ;;----------------------------------------------------------------------------
     (let ((normal-gc-cons-threshold (* 100 1024 1024))
           (init-gc-cons-threshold (* 2 256 1024 1024)))
       (setq gc-cons-threshold init-gc-cons-threshold
-            read-process-output-max (* 1024 1024))
+            gc-cons-percentage 0.6)
       (add-hook 'emacs-startup-hook
-                (lambda () (setq gc-cons-threshold normal-gc-cons-threshold))))
+                (lambda ()
+                  (setq gc-cons-threshold normal-gc-cons-threshold
+                        gc-cons-percentage 0.1))))
 
     ;; Keep redisplay and fontification responsive while typing or scrolling.
     (setq fast-but-imprecise-scrolling t

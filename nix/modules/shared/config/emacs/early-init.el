@@ -2,15 +2,13 @@
 ;;; Commentary:
 ;;; Code:
 
+;; Only suppress GC before packages load.  The startup and steady-state
+;; thresholds are restored by `init-local' on `emacs-startup-hook', which is
+;; the single source of truth for GC tuning across bootstraps.
 (setq package-enable-at-startup nil
       frame-inhibit-implied-resize t
       gc-cons-threshold most-positive-fixnum
       gc-cons-percentage 0.6)
-
-(add-hook 'emacs-startup-hook
-          (lambda ()
-            (setq gc-cons-threshold (* 100 1024 1024)
-                  gc-cons-percentage 0.1)))
 
 (provide 'early-init)
 ;;; early-init.el ends here
