@@ -3463,6 +3463,45 @@ and the additions can be reviewed or disabled independently.
            (typescript-ts-mode . rb/enable-prettier-lazily)))
 
   ;;------------------------------------------------------------------------------
+  ;; Prettier sidecar needs NODE_PATH pointing at a require-able prettier
+  ;; package. Under Nix there is no global npm prefix containing prettier, so
+  ;; prettier.el's bare require of "prettier" fails and every save of a
+  ;; prettier-managed file pops "*prettier errors*" with
+  ;; "Cannot find prettier anywhere, check troubleshooting instructions."
+  ;; The Nix prettier package ships lib/node_modules; resolve it from the
+  ;; store path at runtime so rebuilds and version upgrades stay correct.
+  ;;------------------------------------------------------------------------------
+  (defun rb/setup-prettier-node-path ()
+    "Point `NODE_PATH' at the Nix prettier package's `node_modules' dir.
+
+prettier.el starts a Node sidecar that tries a bare require of
+prettier, then falls back to `npm root -g' and yarn's global dir.
+Under Nix none of those resolve to prettier, so the sidecar fails
+and the error surfaces in `*prettier errors*'. This resolves the
+prettier store path via `executable-find' and `file-chase-links',
+then prepends its `lib/node_modules' to `NODE_PATH' unless the
+current `NODE_PATH' already resolves prettier."
+    (let ((resolves-p
+           (and-let* ((np (getenv "NODE_PATH")))
+             (cl-some (lambda (dir)
+                        (file-directory-p
+                         (expand-file-name "prettier" dir)))
+                      (split-string np path-separator t)))))
+      (unless resolves-p
+        (and-let* ((bin (executable-find "prettier"))
+                   (store (ignore-errors (file-chase-links bin)))
+                   (pkg-root (file-name-directory
+                              (directory-file-name (file-name-directory store))))
+                   (mods (expand-file-name "lib/node_modules" pkg-root))
+                   ((file-directory-p (expand-file-name "prettier" mods))))
+          (setenv "NODE_PATH"
+                  (if-let ((current (getenv "NODE_PATH")))
+                      (concat mods path-separator current)
+                    mods))))))
+
+  (rb/setup-prettier-node-path)
+
+  ;;------------------------------------------------------------------------------
   ;; Add these files to web-mode list
   ;;------------------------------------------------------------------------------
   (defun rb/web-mode ()
