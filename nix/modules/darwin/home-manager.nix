@@ -96,7 +96,11 @@ in
     # remove Mac App Store applications: `mas list` cannot tell whether an app
     # was installed by this configuration, the App Store UI, or an MDM.
     onActivation = {
-      autoUpdate = true;
+      # The store taps in taps-env are read-only nixpkgs snapshots without .git
+      # metadata, so brew's automatic `brew update` during activation always
+      # fails against them with ".git: Permission denied". Leave auto-update
+      # off; tap contents update with nixpkgs itself.
+      autoUpdate = false;
       upgrade = true;
       cleanup = "zap";
       extraEnv.HOMEBREW_BUNDLE_CLEANUP_NO_MAS = "1";
@@ -179,7 +183,7 @@ in
 
       defaultModelFor = role:
         if role == "studio"
-        then "qwen3-coder:30b"
+        then "qwen3.5:27b"
         else "qwen3.5:9b";
 
       defaultModel =
@@ -208,8 +212,7 @@ in
           imports = [
             ../shared/emacs-repository.nix
             ../shared/gpg-agent.nix
-            (import ./ai.nix { inherit role defaultModel; })
-            (import ./olmx.nix)
+            (import ./ai.nix { inherit role; })
             (import ./opencode.nix { inherit role; })
           ];
 
@@ -260,7 +263,7 @@ in
 
                            (model
                             (if (string-prefix-p "Mac13,1" hardware)
-                                "Qwen3-Coder-30B-A3B-Instruct-4bit"
+                                "Qwen4-35B-A3B-6bit"
                               "Qwen3.5-9B-MLX-4bit")))
 
                       (setq gptel-backend

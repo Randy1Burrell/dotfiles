@@ -47,10 +47,12 @@ in
   bat
   btop
   coreutils
+  curl
   # Emacs is managed by Home Manager on macOS (with gptel).
   # Linux retains the standalone Emacs package below.
   fastfetch
   findutils
+  git
   gnutar
   killall
   libllvm

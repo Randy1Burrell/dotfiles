@@ -128,6 +128,32 @@ in
         # Load the Nix-managed theme, followed by the personal prompt config.
         source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
         ${builtins.readFile ./config/zsh/p10k.zsh}
+
+        ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+          # The blocks below were originally appended to ~/.zshrc by third-party
+          # installers (oMLX, Docker Desktop, 010 Editor). Those installers grep
+          # ~/.zshrc for their marker comments and re-append when missing, which
+          # would clobber the Home Manager-managed file, so the markers and
+          # exact lines are reproduced here instead. Do not reword the markers.
+
+          # oMLX CLI shim path.
+          # oMLX: CLI shim path begin
+          case ":''$PATH:" in
+            *":''$HOME/.omlx/bin:"*) ;;
+            *) export PATH="''$HOME/.omlx/bin:''$PATH" ;;
+          esac
+          # oMLX: CLI shim path end
+
+          # Docker CLI completions.
+          # The following lines have been added by Docker Desktop to enable Docker CLI completions.
+          fpath=("''$HOME/.docker/completions" ''$fpath)
+          autoload -Uz compinit
+          (( ''${+_comps[docker]} )) || compinit
+          # End of Docker CLI completions
+
+          # 010 Editor CmdLine.
+          export PATH="''$PATH:/Applications/010 Editor.app/Contents/CmdLine" #ADDED BY 010 EDITOR
+        ''}
       ''
     ];
     loginExtra = ''
