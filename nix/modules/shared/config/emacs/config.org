@@ -2848,12 +2848,20 @@
     ;; Bind some useful keys for evil-mode
     (evil-define-key '(normal insert visual) eshell-mode-map (kbd "<home>") 'eshell-bol)
     (evil-define-key '(normal insert visual) eshell-mode-map (kbd "C-a") 'eshell-bol)
+    ;; evil-collection's REPL setup binds RET to `newline` in insert state;
+    ;; rebind it to submit the command instead. S-RET already inserts a
+    ;; newline in both states via evil-collection's repl-force-newline.
+    ;; This runs after evil-collection-eshell-setup-keys on
+    ;; `eshell-first-time-mode-hook`, so this binding wins.
+    (evil-define-key 'insert eshell-mode-map (kbd "RET") 'eshell-send-input)
     (evil-normalize-keymaps)
 
     (setq eshell-history-size         10000
           eshell-buffer-maximum-lines 10000
           eshell-hist-ignoredups t
-          eshell-scroll-to-bottom-on-input t))
+          ;; Don't jump to the bottom of the buffer on input; eshell's
+          ;; default (nil) keeps the view in place
+          eshell-scroll-to-bottom-on-input nil))
 
   (use-package eshell-git-prompt
     :after eshell
