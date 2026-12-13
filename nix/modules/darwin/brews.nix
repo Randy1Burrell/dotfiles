@@ -80,6 +80,7 @@ _:
   "luv"
   "lz4"
   "lzo"
+  "mlx-lm"
   "m4"
   "mas"
   "mpdecimal"

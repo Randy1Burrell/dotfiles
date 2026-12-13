@@ -1,12 +1,18 @@
 _:
 
 [
+  # AI
+  "claude-code"
+  "lm-studio"
+
   # Development Tools
   "docker-desktop"
   "macvim-app"
   "tunnelblick"
   "visual-studio-code"
-  # "wireshark"
+  "wireshark-app"
+  "sublime-text"
+  "sublime-merge"
 
   # Communication Tools
   "discord"

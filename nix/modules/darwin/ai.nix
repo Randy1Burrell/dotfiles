@@ -115,7 +115,8 @@ let
 
   modelId =
     if role == "studio" then
-      "Qwen3-Coder-30B-A3B-Instruct-4bit"
+    # "Qwen3-Coder-30B-A3B-Instruct-4bit"
+      "Qwen4-35B-A3B-6bit"
     else
       "Qwen3.5-9B-MLX-4bit";
 in
@@ -191,7 +192,8 @@ in
           };
 
           limit = {
-            context = 32768;
+            context = 65536;
+            input = 57344;
             output = 8192;
           };
         };

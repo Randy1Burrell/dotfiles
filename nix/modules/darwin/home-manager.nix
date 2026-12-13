@@ -309,7 +309,7 @@ in
         { path = "/System/Cryptexes/App/System/Applications/Safari.app/"; }
         { path = "/Applications/Google\ Chrome.app/"; }
         { path = "/Applications/Slack.app/"; }
-        { path = "${pkgs.alacritty}/Applications/Alacritty.app/"; }
+        # { path = "${pkgs.alacritty}/Applications/Alacritty.app/"; }
         {
           path = "${config.users.users.${user}.home}/.local/share/";
           section = "others";

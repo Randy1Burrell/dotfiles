@@ -39,8 +39,9 @@ in
 (with pkgs; [
   # General packages for development and system management
   alacritty
-  # aspell
-  # aspellDicts.en
+  # aspell-env wrapper: bundles the aspell binary plus the English dictionary.
+  # Do not add standalone `aspell`/`aspellDicts.en` alongside it; they collide
+  # on bin/prezip-bin in the home-manager buildEnv.
   (aspellWithDicts (dicts: [ dicts.en ]))
   bash-completion
   bat
