@@ -3165,7 +3165,43 @@
         (`(t . t)
          (treemacs-git-mode 'deferred))
         (`(t . _)
-         (treemacs-git-mode 'simple))))
+         (treemacs-git-mode 'simple)))
+
+      ;; Duplicate workspace names silently break `treemacs--find-workspace-by-name',
+      ;; which only returns the first match - edits to a later duplicate then
+      ;; appear unsaved.  The persist file is edited by hand (C-c C-w e) and
+      ;; `treemacs--validate-persist-lines' does not check for duplicates, so this
+      ;; hook merges same-named workspaces back together after every edit and
+      ;; re-persists immediately.
+      (defun rb/treemacs-dedup-workspaces ()
+        "Merge treemacs workspaces that share a name.
+Runs on `treemacs-workspace-edit-hook'.  Projects of duplicate workspaces
+are unioned by path into the first workspace with that name."
+        (let ((seen (make-hash-table :test 'equal))
+              (merged))
+          (dolist (ws treemacs--workspaces)
+            (let ((first (gethash (treemacs-workspace->name ws) seen)))
+              (if (null first)
+                  (puthash (treemacs-workspace->name ws) ws seen)
+                (push (treemacs-workspace->name ws) merged)
+                (dolist (proj (treemacs-workspace->projects ws))
+                  (unless (cl-find (treemacs-project->path proj)
+                                   (treemacs-workspace->projects first)
+                                   :test #'equal
+                                   :key #'treemacs-project->path)
+                    (setf (treemacs-workspace->projects first)
+                          (append (treemacs-workspace->projects first)
+                                  (list proj))))))))
+          (when merged
+            (setq treemacs--workspaces
+                  (cl-remove-if-not
+                   (lambda (ws) (eq ws (gethash (treemacs-workspace->name ws) seen)))
+                   treemacs--workspaces))
+            (message "Treemacs: merged duplicate workspace(s): %s"
+                     (mapconcat #'identity (delete-dups (nreverse merged)) ", "))
+            (treemacs--persist))))
+
+      (add-hook 'treemacs-workspace-edit-hook #'rb/treemacs-dedup-workspaces))
     :bind
     (:map global-map
           ;; ("s-0"       . treemacs-select-window)
