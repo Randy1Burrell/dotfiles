@@ -1,4 +1,13 @@
 { self, agenix, config, lib, pkgs, user, ... }:
+let
+  # The launchd daemon must run Home Manager's wrapped Emacs, not raw
+  # pkgs.emacs. The wrapper exports emacsWithPackages_siteLisp (and the
+  # native-comp counterpart), which site-start.el uses to add Nix-provided
+  # packages (gptel, agent-shell, ...) to load-path. Without it the daemon
+  # silently starts with none of those packages available.
+  emacsDaemon =
+    config.home-manager.users.${user}.programs.emacs.finalPackage;
+in
 {
 
   imports = [
@@ -71,7 +80,7 @@
     ProgramArguments = [
       "/bin/sh"
       "-c"
-      "/bin/wait4path ${pkgs.emacs}/bin/emacs && exec ${pkgs.emacs}/bin/emacs --fg-daemon"
+      "/bin/wait4path ${emacsDaemon}/bin/emacs && exec ${emacsDaemon}/bin/emacs --fg-daemon"
     ];
     StandardErrorPath = "/tmp/emacs.err.log";
     StandardOutPath = "/tmp/emacs.out.log";
