@@ -221,6 +221,16 @@
           agent-shell-opencode-default-model-id nil)
           ;; Disable legacy ACP model selection.
 
+    ;; Starting `agent-shell` DWIMs by default: it copies the selected
+    ;; region, flymake/flycheck error at point, or — as a catch-all
+    ;; fallback — the current line from the buffer it was started in
+    ;; into the agent shell input.  Drop the always-on `line` fallback
+    ;; so a plain invocation gives a clean prompt, while keeping
+    ;; deliberate region/error context carry-over; explicit commands
+    ;; (agent-shell-send-region, agent-shell-send-file, ...) are
+    ;; unaffected.
+    (setq agent-shell-context-sources '(files region error))
+
     (evil-define-key 'normal agent-shell-mode-map (kbd "za") #'agent-shell-ui-toggle-fragment-at-point)
     (evil-define-key 'normal agent-shell-mode-map (kbd "zo") #'agent-shell-ui-toggle-fragment-at-point)
 
