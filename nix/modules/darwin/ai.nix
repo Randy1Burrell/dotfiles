@@ -28,7 +28,8 @@ let
       configured_role=${lib.escapeShellArg role}
       case "$configured_role" in
         studio)
-          models=("qwen3.5:27b" "gpt-oss:20b")
+          # models=("qwen3.5:27b" "gpt-oss:20b")
+          models=()
           ;;
         laptop)
           models=("qwen3.5:9b" "gpt-oss:20b")
